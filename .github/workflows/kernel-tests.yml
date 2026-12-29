@@ -3,7 +3,7 @@ name: Test the kernel on several systems
 on:
   push:
     branches: [kernel_tests]
-    paths: ["kernel/**", "tests/**", ".github/scripts/compare_versions.py"]
+    paths: ["kernel/**", "src/**", "tests/**", ".github/**"]
 
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
           - {os: windows-latest, python: "3.13", numpy: numpy, scipy: scipy, kernel: true}
           # (the kernel is not available for ARM64)
           - {os: macos-latest, python: "3.13", numpy: "numpy==2.3.5", scipy: "scipy==1.16.3", kernel: false}
+          - {os: macos-15, python: "3.13", numpy: "numpy==2.3.5", scipy: "scipy==1.16.3", kernel: false}
           - {os: ubuntu-24.04-arm, python: "3.13", numpy: "numpy==2.3.5", scipy: "scipy==1.16.3", kernel: false}
 
     steps:
@@ -81,3 +82,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: PYTHONPATH=src python -m pytest -q tests
+
+      - name: Compare the solver for one and for many systems
+        if: ${{ !cancelled() }}
+        run: python .github/scripts/diagnose_hsa.py
