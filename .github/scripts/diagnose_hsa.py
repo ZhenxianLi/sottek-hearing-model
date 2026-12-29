@@ -23,31 +23,21 @@ def placed(values, offset):
 
 rng = np.random.default_rng(0)
 n_systems = 1500
-for n in (3, 5, 7, 11):
-    w = rng.standard_normal((n_systems, 25, n))
-    a = w.mT@w
-    x = rng.standard_normal((n_systems, n, 1))
-    b = a@x*(1 + 1e-9*rng.standard_normal((n_systems, n, 1)))
-    ref = [(w[i].T@w[i], x[i, :, 0]@a[i], x[i, :, 0]@a[i]@x[i, :, 0], (2*b[i, :, 0])@x[i, :, 0])
-           for i in range(n_systems)]
-    batch = (w.mT@w, (x.mT@a)[:, 0], (x.mT@a@x)[:, 0, 0], (2*b.mT@x)[:, 0, 0])
-    counts = [sum(np.any(value[i] != ref[i][j]) for i in range(n_systems))
-              for j, value in enumerate(batch)]
-    lines.append(f"n {n}: different from single: W'W {counts[0]}, x'A {counts[1]}, "
-                 f"x'Ax {counts[2]}, b'x {counts[3]} of {n_systems}")
-    # the same single operation, with the same values at other memory positions
-    changed = {"x@A": 0, "x@y": 0, "W.T@W": 0}
-    for i in range(300):
-        values = [set(), set(), set()]
-        for offset in range(8):
-            x_i, a_i = placed(x[i, :, 0], offset), placed(a[i], offset//2)
-            w_i = placed(w[i], offset)
-            values[0].add((x_i@a_i).tobytes())
-            values[1].add((x_i@placed(b[i, :, 0], offset//2)).tobytes())
-            values[2].add((w_i.T@w_i).tobytes())
-        for name, found in zip(changed, values):
-            changed[name] += len(found) > 1
-    lines.append(f"n {n}: depends on the position in memory: {changed} of 300")
+for step, name in ((1, "8"), (2, "16"), (4, "32")):
+    counts = {}
+    for n in (3, 5, 7, 11):
+        changed = [0, 0]
+        for i in range(300):
+            x, y, a = rng.standard_normal(n), rng.standard_normal(n), rng.standard_normal((n, n))
+            found = [set(), set()]
+            for i_x in range(0, 8, step):
+                for i_y in range(0, 8, step):
+                    found[0].add((placed(x, i_x)@placed(y, i_y)).tobytes())
+                    found[1].add((placed(x, i_x)@placed(a, i_y)).tobytes())
+            changed = [c + (len(f) > 1) for c, f in zip(changed, found)]
+        counts[n] = changed
+    lines.append(f"positions at multiples of {name} bytes: [x@y, x@A] different for "
+                 f"{counts} of 300")
 
 # the functions of the package, with the data of the test
 import test_shm_fluctuation as t  # noqa: E402
