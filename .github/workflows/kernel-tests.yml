@@ -3,6 +3,7 @@ name: Test the kernel on several systems
 on:
   push:
     branches: [kernel_tests]
+    paths: ["kernel/**", "src/**", "tests/**", ".github/scripts/compare_versions.py"]
 
 permissions:
   contents: read

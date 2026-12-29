@@ -1,0 +1,25 @@
+name: Compare the FFTs of NumPy and SciPy
+
+on:
+  push:
+    branches: [kernel_tests]
+    paths: [".github/scripts/diagnose_fft.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install numpy==2.3.5 scipy==1.16.3
+      - run: python .github/scripts/diagnose_fft.py
